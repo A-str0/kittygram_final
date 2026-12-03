@@ -56,18 +56,35 @@ curl -s -X POST http://localhost:9000/api/users/ \
 5. `deploy` — `docker compose pull && up -d` по SSH;
 6. `notify` — сообщение в Telegram.
 
-Шаги 4–6 выполняются только при `DEPLOY_ENABLED=true`:
+### Публикация образов на Docker Hub
 
-```
-Settings → Secrets and variables → Actions → Variables → New variable
-DEPLOY_ENABLED = true
-```
+1. Создайте access token: Docker Hub → Account settings → Security → New
+   access token (права Read & Write).
+2. Добавьте секреты: `DOCKER_USERNAME` (логин) и `DOCKER_PASSWORD` (токен).
+3. Включите шаг сборки:
 
-Для них также нужны секреты: `DOCKER_USERNAME`, `DOCKER_PASSWORD` (access
-token Docker Hub), `HOST`, `USER`, `SSH_KEY`, `SSH_PASSPHRASE`, `PROJECT_DIR`,
+   ```
+   Settings → Secrets and variables → Actions → Variables → New variable
+   PUBLISH_IMAGES = true
+   ```
+
+4. Запушьте в `main` — workflow соберёт и отправит
+   `<логин>/kittygram_backend`, `..._frontend`, `..._gateway` с тегом `latest`.
+5. Сделайте репозитории **публичными** в Docker Hub (Settings → Visibility),
+   иначе приёмочный тест не увидит образы.
+
+Проверка: `docker pull <логин>/kittygram_backend:latest`.
+
+### Деплой на сервер (необязательно)
+
+Шаги `deploy` и `notify` включаются переменной `DEPLOY_ENABLED=true`. Для них
+нужны секреты `HOST`, `USER`, `SSH_KEY`, `SSH_PASSPHRASE`, `PROJECT_DIR`,
 `TELEGRAM_TO`, `TELEGRAM_TOKEN`. На сервере в `PROJECT_DIR` должны лежать
 `docker-compose.production.yml` и production-`.env`; gateway слушает только
 `127.0.0.1:9000`, наружу его публикует host-nginx с TLS.
+
+Без сервера оставьте `DEPLOY_ENABLED` незаданной: CI будет зелёным, а
+`deploy`/`notify` — пропущены.
 
 ## 4. Файл `tests.yml`
 

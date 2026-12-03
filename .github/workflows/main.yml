@@ -46,11 +46,10 @@ jobs:
         working-directory: frontend
         run: CI=true npm test -- --watchAll=false
 
-  # Сборка образов и деплой включаются переменной репозитория DEPLOY_ENABLED=true
-  # (Settings → Secrets and variables → Actions → Variables), когда есть Docker Hub
-  # и сервер. Пока переменной нет, CI проверяет только линтер и тесты.
+  # Сборка и пуш образов включаются после добавления секретов Docker Hub:
+  # Settings → Secrets and variables → Actions → Variables → PUBLISH_IMAGES=true.
   build_and_push:
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: vars.PUBLISH_IMAGES == 'true'
     needs:
       - lint
       - backend_tests
@@ -78,7 +77,9 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKER_USERNAME }}/${{ matrix.image }}:latest
 
+  # Деплой по SSH — только если есть сервер: переменная DEPLOY_ENABLED=true.
   deploy:
+    if: vars.DEPLOY_ENABLED == 'true'
     needs:
       - build_and_push
     runs-on: ubuntu-latest
@@ -98,6 +99,7 @@ jobs:
             docker compose -f docker-compose.production.yml up -d
 
   notify:
+    if: vars.DEPLOY_ENABLED == 'true'
     needs:
       - deploy
     runs-on: ubuntu-latest
