@@ -54,7 +54,8 @@ curl -s -X POST http://localhost:9000/api/users/ \
 4. `build_and_push` — сборка и пуш `kittygram_backend`, `kittygram_frontend`,
    `kittygram_gateway` в Docker Hub;
 5. `deploy` — `docker compose pull && up -d` по SSH;
-6. `notify` — сообщение в Telegram.
+6. `notify` — сообщение в Telegram после успешной сборки (или после деплоя,
+   если он включён).
 
 ### Публикация образов на Docker Hub
 
@@ -84,7 +85,13 @@ curl -s -X POST http://localhost:9000/api/users/ \
 `127.0.0.1:9000`, наружу его публикует host-nginx с TLS.
 
 Без сервера оставьте `DEPLOY_ENABLED` незаданной: CI будет зелёным, а
-`deploy`/`notify` — пропущены.
+`deploy` — пропущен.
+
+### Telegram
+
+Добавьте секреты `TELEGRAM_TOKEN` (токен бота от @BotFather) и `TELEGRAM_TO`
+(chat_id получателя). Пока их нет, шаг уведомления просто пропускается, сборка
+остаётся зелёной.
 
 ## 4. Файл `tests.yml`
 
