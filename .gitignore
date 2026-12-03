@@ -150,3 +150,7 @@ media/
 
 # Others
 node_modules
+
+# локальная статика Django
+staticfiles/
+.pytest_cache/
