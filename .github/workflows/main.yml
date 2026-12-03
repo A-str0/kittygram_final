@@ -98,16 +98,24 @@ jobs:
             docker compose -f docker-compose.production.yml pull
             docker compose -f docker-compose.production.yml up -d
 
+  # Уведомление уходит после успешной сборки образов; если сервер подключён
+  # (DEPLOY_ENABLED=true), то после успешного деплоя.
   notify:
-    if: vars.DEPLOY_ENABLED == 'true'
     needs:
+      - build_and_push
       - deploy
+    if: always() && needs.build_and_push.result == 'success' && needs.deploy.result != 'failure'
     runs-on: ubuntu-latest
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_TO: ${{ secrets.TELEGRAM_TO }}
     steps:
-      - uses: appleboy/telegram-action@master
+      - if: env.TELEGRAM_TOKEN != '' && env.TELEGRAM_TO != ''
+        uses: appleboy/telegram-action@master
         with:
           to: ${{ secrets.TELEGRAM_TO }}
           token: ${{ secrets.TELEGRAM_TOKEN }}
           message: |
-            Kittygram успешно задеплоен 🚀
+            Kittygram: CI/CD завершён успешно 🚀
+            Образы обновлены на Docker Hub.
             Коммит: ${{ github.sha }}
